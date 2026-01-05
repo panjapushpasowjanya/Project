@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Professional Calculator Project</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+
+    <style>
+        body {
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background: linear-gradient(135deg,#e3f2fd);
+            font-family: 'Segoe UI', Arial, sans-serif;
+        }
+
+        .calculator {
+            background: #1e1e1e;
+            padding: 20px;
+            border-radius: 20px;
+            width: 340px;
+            box-shadow: 0 15px 35px rgba(0,0,0,0.5);
+        }
+
+        .display {
+            background: #000;
+            color: #0f0;
+            font-size: 2.2rem;
+            text-align: right;
+            padding: 20px;
+            border-radius: 12px;
+            margin-bottom: 20px;
+            min-height: 90px;
+            word-wrap: break-word;
+            border: 1px solid #333;
+        }
+
+        .grid-container {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 12px;
+        }
+
+        button {
+            padding: 18px;
+            font-size: 1.1rem;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: all 0.2s ease;
+        }
+
+        button:active { transform: scale(0.92); }
+
+        .btn-number { background: #333; color: #fff; }
+        .btn-operator { background: #f39c12; color: #fff; }
+        .btn-equal { background: #27ae60; color: #fff; grid-column: span 2; }
+        .btn-clear { background:  #e74c3c; color: #fff; }
+        .btn-special { background:#34495e; color: #fff; }
+    </style>
+</head>
+<body>
+
+<div class="calculator">
+    <div id="display" class="display">0</div>
+
+    <div id="main-panel" class="grid-container">
+        <button class="btn-clear" id="ac">AC</button>
+        <button class="btn-clear" id="backspace">⌫</button>
+        <button class="btn-clear" id="btn-more">☰</button>
+        <button class="btn-operator" data-operator="%">%</button>
+
+        <button class="btn-operator" data-operator="x²">x²</button>
+        <button class="btn-operator" data-operator="1/x">1/x</button>
+        <button class="btn-operator" data-operator="√">√</button>
+        <button class="btn-operator" data-operator="/">÷</button>
+
+        <button class="btn-number">7</button>
+        <button class="btn-number">8</button>
+        <button class="btn-number">9</button>
+        <button class="btn-operator" data-operator="*">×</button>
+
+        <button class="btn-number">4</button>
+        <button class="btn-number">5</button>
+        <button class="btn-number">6</button>
+        <button class="btn-operator" data-operator="-">−</button>
+
+        <button class="btn-number">1</button>
+        <button class="btn-number">2</button>
+        <button class="btn-number">3</button>
+        <button class="btn-operator" data-operator="+">+</button>
+
+        <button class="btn-number">0</button>
+        <button class="btn-number">.</button>
+        <button class="btn-equal" id="equal">=</button>
+    </div>
+
+    <div id="science-panel" class="grid-container" style="display: none;">
+        <button class="btn-special" id="btn-back" style="grid-column: span 2;">← Back</button>
+        <button class="btn-operator" data-operator="(">(</button>
+        <button class="btn-operator" data-operator=")">)</button>
+        <button class="btn-operator" data-operator="{">{</button>
+        <button class="btn-operator" data-operator="}">}</button>
+        <button class="btn-operator" data-operator="[">[</button>
+        <button class="btn-operator" data-operator="]">]</button>
+        <button class="btn-operator" data-operator="^">^</button>
+        <button class="btn-operator" data-operator="Math.PI">π</button>
+        <button class="btn-operator" data-operator="Math.sin">sin</button>
+        <button class="btn-operator" data-operator="Math.cos">cos</button>
+    </div>
+</div>
+
+<script>
+    const display = document.getElementById("display");
+    const mainPanel = document.getElementById("main-panel");
+    const sciencePanel = document.getElementById("science-panel");
+
+    let currentValue = "";
+    let firstNumber = null;
+    let operator = null;
+    let expression = "";
+
+    function updateDisplay(content) {
+        display.innerText = content || "0";
+    }
+
+    document.getElementById("btn-more").addEventListener("click", () => {
+        mainPanel.style.display = "none";
+        sciencePanel.style.display = "grid";
+    });
+
+    document.getElementById("btn-back").addEventListener("click", () => {
+        sciencePanel.style.display = "none";
+        mainPanel.style.display = "grid";
+    });
+
+    document.querySelectorAll(".btn-number").forEach(btn => {
+        btn.addEventListener("click", () => {
+            if (btn.innerText === "." && currentValue.includes(".")) return;
+            currentValue += btn.innerText;
+            updateDisplay(expression + currentValue);
+        });
+    });
+
+    document.querySelectorAll(".btn-operator").forEach(btn => {
+        btn.addEventListener("click", () => {
+            let op = btn.dataset.operator;
+            let displayOp = btn.innerText;
+
+            if (["(", ")", "{", "}", "[", "]"].includes(op)) {
+                expression += currentValue + op;
+                currentValue = "";
+                updateDisplay(expression);
+                return;
+            }
+
+
+            if (op.startsWith("Math.")) {
+                expression += currentValue + displayOp + "(";
+                currentValue = "";
+                updateDisplay(expression);
+                return;
+            }
+
+            if (op === "x²" || op === "1/x" || op === "√") {
+                let val = currentValue === "" ? (firstNumber || 0) : parseFloat(currentValue);
+                if (op === "x²") val = val * val;
+                else if (op === "1/x") val = 1 / val;
+                else if (op === "√") val = Math.sqrt(val);
+                
+                currentValue = val.toString();
+                updateDisplay(expression + currentValue);
+                return;
+            }
+
+            if (expression.includes("(") || expression.includes("{") || expression.includes("[")) {
+                expression += currentValue + op;
+                currentValue = "";
+                updateDisplay(expression);
+            } else {
+                if (currentValue === "" && firstNumber === null) {
+                    firstNumber = 0;
+                } else if (currentValue !== "") {
+                    if (firstNumber === null) {
+                        firstNumber = parseFloat(currentValue);
+                    } else if (operator) {
+                        firstNumber = calculate(firstNumber, parseFloat(currentValue), operator);
+                    }
+                }
+                operator = op;
+                expression = firstNumber + op;
+                currentValue = "";
+                updateDisplay(expression);
+            }
+        });
+    });
+
+    document.getElementById("equal").addEventListener("click", () => {
+        try {
+            let finalStr = expression + currentValue;
+
+            let mathExpression = finalStr
+                .replace(/sin/g, 'Math.sin')
+                .replace(/cos/g, 'Math.cos')
+                .replace(/π/g, 'Math.PI')
+                .replace(/\{/g, '(')  
+                .replace(/\}/g, ')')  
+                .replace(/\[/g, '(')  
+                .replace(/\]/g, ')')  
+                .replace(/\^/g, '**')
+                .replace(/÷/g, '/')
+                .replace(/×/g, '*')
+                .replace(/%/g, '%');
+
+            let result = eval(mathExpression);
+            
+            updateDisplay(result);
+            currentValue = result.toString();
+            firstNumber = null;
+            operator = null;
+            expression = "";
+        } catch (e) {
+            updateDisplay("Error");
+        }
+    });
+    document.getElementById("ac").addEventListener("click", () => {
+        currentValue = ""; firstNumber = null; operator = null; expression = "";
+        updateDisplay("0");
+    });
+    document.getElementById("backspace").addEventListener("click", () => {
+        if (currentValue.length > 0) {
+            currentValue = currentValue.slice(0, -1);
+            updateDisplay(expression + currentValue);
+        } else if (expression.length > 0) {
+            expression = expression.slice(0, -1);
+            updateDisplay(expression || "0");
+        }
+    });
+
+    function calculate(a, b, op) {
+        switch (op) {
+            case "+": return a + b;
+            case "-": return a - b;
+            case "*": return a * b;
+            case "/": return b === 0 ? "Error" : a / b;
+            case "%": return a % b;
+            case "^": return Math.pow(a, b);
+            default: return b;
+        }
+    }
+</script>
+</body>
+</html>
